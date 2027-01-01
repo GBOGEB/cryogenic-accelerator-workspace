@@ -51,6 +51,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Rebuild the helium table from the ABACUS provider CODEX pins
-        uses: GBOGEB/CODEX/.github/actions/verify-he4-consumer@0c8b9a7e09a01bca454b8eeb2405c6992711677e
+        uses: GBOGEB/CODEX/.github/actions/verify-he4-consumer@7e8dd86c28b97439aacdb5ddcb731c309efc0a0c
         with:
           table: data/abacus_he4
