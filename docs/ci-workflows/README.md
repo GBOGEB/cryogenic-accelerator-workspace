@@ -71,6 +71,10 @@ git push
 
 ## Test Matrix
 
+> **Update before installing (1 Jan 2027):** the staged physics steps were written for the
+> retired helium polynomial. They expect values below 4.5 K and a `PASS` or `WARN_LIMIT`
+> mass balance, and will fail against the current engine. Use `tests/test_physics_validator.py`.
+
 | Test | Runner | Dependencies | Validates |
 |------|--------|-------------|-----------|
 | YAML schema | ubuntu-latest | pyyaml, jsonschema | engineering_data.yaml structure |

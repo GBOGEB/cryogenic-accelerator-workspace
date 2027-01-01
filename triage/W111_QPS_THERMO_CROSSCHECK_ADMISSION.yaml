@@ -71,6 +71,17 @@ first_red_findings:
     consequence: provenance_must_be_recovered_before_property_authority_claim
     disposition: RETAIN_AS_UNVERIFIED_PROVENANCE
 
+# 2027-01-01: the polynomial characterised above was compared with the pinned ABACUS
+# provider and retired (5 to 10 K at 1 bar: 952 J/g against 28.7 J/g). The engine now
+# reads data/abacus_he4. Scope, prohibitions and child-only promotion are unchanged.
+engine_replacement:
+  date: "2027-01-01"
+  values: data/abacus_he4
+  authority: GBOGEB/ABACUS via GBOGEB/CODEX governance/physics/HE4_PROPERTY_AUTHORITY_PIN.yaml
+  range_K: [4.6, 10.0]
+  at_or_below_4p5_K: HEPAK_REQUIRED
+  closes: [CW-W111-02]
+
 DoD:
   admission_contract: true
   executable_guard: PENDING

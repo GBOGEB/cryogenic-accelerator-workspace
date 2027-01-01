@@ -7,6 +7,9 @@ on:
       - 'src/qps_w111_property_adapter.py'
       - 'src/qps_w111_mass_balance_guard.py'
       - 'src/physics_validator.py'
+      - 'data/abacus_he4/**'
+      - 'tests/test_physics_validator.py'
+      - 'workspace_build.py'
       - 'config/engineering_data.yaml'
       - '.github/workflows/w111-qps-thermo-admission.yml'
   workflow_dispatch:
@@ -32,8 +35,22 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install narrow guard dependencies
-        run: python -m pip install 'numpy==2.5.3' 'PyYAML==6.0.2'
+        run: python -m pip install 'numpy==2.5.3' 'PyYAML==6.0.2' pytest
       - name: Execute narrow property-engine admission guard
         run: PYTHONPATH=src python src/qps_w111_property_adapter.py
       - name: Execute mass-balance dimensional guard
         run: PYTHONPATH=src python src/qps_w111_mass_balance_guard.py
+      - name: Execute physics tests
+        run: python -m pytest -q tests/test_physics_validator.py
+
+  abacus-table:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Rebuild the helium table from the ABACUS provider CODEX pins
+        uses: GBOGEB/CODEX/.github/actions/verify-he4-consumer@0c8b9a7e09a01bca454b8eeb2405c6992711677e
+        with:
+          table: data/abacus_he4
