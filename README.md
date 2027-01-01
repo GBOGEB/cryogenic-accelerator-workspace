@@ -13,7 +13,7 @@
 
 | | |
 |---|---|
-| **Domain** | Cryogenic accelerator infrastructure demo: He-4 near the lambda point (4.2–4.5 K), mass flow ṁ = Q_total / Δh from a polynomial NIST fit, an HMI workbench, plus the W111 QPS thermodynamic cross-check adapters |
+| **Domain** | Cryogenic accelerator infrastructure demo: He-4 near the lambda point (4.2–4.5 K), mass flow ṁ = Q_total / Δh on ABACUS enthalpies, an HMI workbench, plus the W111 QPS thermodynamic cross-check adapters |
 | **EPICs carried here** | **W111** QPS thermo cross-check admission ([`triage/W111_QPS_THERMO_CROSSCHECK_ADMISSION.yaml`](triage/W111_QPS_THERMO_CROSSCHECK_ADMISSION.yaml)) · **Level-1 bridge worker** ([LEVEL1.md](LEVEL1.md)) · **May 2026 integration** ([report](integration_2026-05-22/INTEGRATION_REPORT.md)). No GitHub issues are open. |
 | **Owner and decision authority** | Repository owner **GBOGEB**: admission to the default branch, releases and every external grant. No agent, bot or CI verdict holds this authority. |
 | **Role in the federation** | A *bridge worker* (Level-1 role `BRIDGE_RTM_PHYSICS_WORKER`) between RTM-style configuration and physics checks. |
@@ -34,11 +34,11 @@
 
 **B — Baseline.** `config/engineering_data.yaml` declares version `2.4.1-build.108` (20 May 2026); its lineage `commit_sha` is a placeholder, not a Git SHA.
 
-**I — Identity and integrity.** `workspace_build.py` is a **bootstrap generator**: it rewrites `config/engineering_data.yaml`, `config/knowledge_topology.json`, `src/physics_validator.py`, both dashboards and `README.md` from hard-coded text. It does not read your edits.
+**I — Identity and integrity.** `workspace_build.py` is a **bootstrap generator**: it rewrites `config/engineering_data.yaml`, `config/knowledge_topology.json`, both dashboards and `README.md` from hard-coded text. It does not read your edits.
 
 **O — Orchestration with ownership.** Configuration → `physics_validator.py` → HMI is the only flow (three-node topology in `config/knowledge_topology.json`).
 
-**S — Safety and source-qualified status.** The helium properties are a polynomial fit, fine for a demo and not for design. There are no physics tests in `tests/` yet.
+**S — Safety and source-qualified status.** Helium enthalpies come from ABACUS (4.6–10 K, 1 bar) for cross-checks, not design. At or below 4.5 K HEPAK governs, so the 4.2–4.5 K mass balance reports `BLOCKED_HEPAK_REQUIRED`.
 
 **Where authority lives:** [`config/engineering_data.yaml`](config/engineering_data.yaml) · [`config/knowledge_topology.json`](config/knowledge_topology.json) · [`LEVEL1.md`](LEVEL1.md).
 
@@ -55,10 +55,10 @@
 | Block | Native source | Input → output | Boundary |
 |---|---|---|---|
 | Configuration | [`config/`](config/) | Heat loads, mass balances, topology | Demo values |
-| Physics check | [`src/physics_validator.py`](src/physics_validator.py) | Configuration → ṁ, balance verdict | Polynomial He-4 fit |
+| Physics check | [`src/physics_validator.py`](src/physics_validator.py) | Configuration → ṁ, balance verdict | ABACUS table above 4.5 K; blocked below without HEPAK |
 | W111 adapters | [`qps_w111_property_adapter.py`](src/qps_w111_property_adapter.py), [`qps_w111_mass_balance_guard.py`](src/qps_w111_mass_balance_guard.py) | Local helium engine and YAML → admission and dimensional-defect guards | Quarantined, compatibility only; no QPS reference comparison yet |
 | Dashboards | [`web/index.html`](web/index.html), [`web/app.html`](web/app.html) | Model → hub and Plotly HMI | A view |
-| Bootstrap generator | [`workspace_build.py`](workspace_build.py) | Hard-coded text → config, validator, dashboards, README, bundle | **Destructive**: overwrites edits, including this README |
+| Bootstrap generator | [`workspace_build.py`](workspace_build.py) | Hard-coded text → config, dashboards, README, bundle | **Destructive**: overwrites edits, including this README |
 | Orchestration notes | Root `*_MCP_*.md`, [`CROSS_CHAT_ORCHESTRATION.md`](CROSS_CHAT_ORCHESTRATION.md) | Design notes for MCP bridges | Design, not running services |
 
 ## 4. Where cryogenic-accelerator-workspace sits in the federation
@@ -77,7 +77,7 @@ Declared architecture, not a run receipt.
 flowchart LR
   C[config/engineering_data.yaml] --> P[physics_validator.py<br/>m = Q / dh]
   W[web/ dashboards] --> G[Pages]
-  B[workspace_build.py<br/>bootstrap, hard-coded] -. overwrites .-> C & P & W
+  B[workspace_build.py<br/>bootstrap, hard-coded] -. overwrites .-> C & W
 ```
 
 ## 6. Status and open gates
@@ -88,7 +88,7 @@ flowchart LR
 |---|---|---|
 | CI workflows | The test/build/deploy suite the old README advertised is **staged as reference files** in [`docs/ci-workflows/`](docs/ci-workflows/README.md), **not installed**; installed workflows are branch hygiene, Level-1, triage and W111 | Owner installs the suite (`apply.sh`) or drops it |
 | Pages | Branch-source build **succeeded** 25 Oct 2026 | — |
-| Physics tests | **None** in `tests/` (only branch hygiene) | Mass-balance tests against reference values |
+| Physics tests | `tests/test_physics_validator.py`; table rebuilt from ABACUS in CI | HEPAK values for 4.2 and 4.5 K, held privately |
 | Lineage | Configuration `commit_sha` is a placeholder | Bind to a real commit |
 | Generator | `workspace_build.py` overwrites configuration and README with hard-coded text | Make it read the existing configuration, or retire it |
 | Licence | **No `LICENSE` file**; the previous README called the code proprietary | Owner declares a licence |
@@ -98,7 +98,7 @@ flowchart LR
 ```bash
 pip install numpy pyyaml
 python3 -c "import yaml,sys; sys.path.insert(0,'src'); from physics_validator import verify_mass_balance; print(verify_mass_balance(yaml.safe_load(open('config/engineering_data.yaml'))))"
-# Do not run workspace_build.py on a working tree: it overwrites config, validator, dashboards and README.
+# Do not run workspace_build.py on a working tree: it overwrites config, dashboards and README.
 ```
 
 Then open `web/index.html` (hub) or `web/app.html` (HMI workbench).
@@ -106,7 +106,7 @@ Then open `web/index.html` (hub) or `web/app.html` (HMI workbench).
 ## 8. Evidence rules and non-compensation
 
 - **Never run the bootstrap generator over edits**: it is destructive.
-- **Demo, not design**: values and fits are illustrative.
+- **Demo, not design**: configuration values are illustrative.
 - **Staged is not installed**: workflows in `docs/` do not run.
 - **A PASS needs a test**: no balance verdict is claimed without one.
 
@@ -122,7 +122,7 @@ Then open `web/index.html` (hub) or `web/app.html` (HMI workbench).
 | [`integration_2026-05-22/`](integration_2026-05-22/) | May 2026 integration report |
 | [`level1/`](level1/), [`skill/`](skill/), [`MIP/`](MIP/) | Level-1 worker |
 
-**Next actions** (match §6): make the generator non-destructive or retire it → decide on the staged CI suite → add physics tests → bind lineage to a real commit → declare a licence.
+**Next actions** (match §6): make the generator non-destructive or retire it → decide on the staged CI suite → bind lineage to a real commit → declare a licence.
 
 ---
 
